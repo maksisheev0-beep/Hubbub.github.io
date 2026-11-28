@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Поток — видеоплатформа</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0e0e10;
+    --panel: #19191d;
+    --hover: #28282e;
+    --text: #f5f5f7;
+    --muted: #96969f;
+    --line: #2b2b32;
+    --accent: #ff4545;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  body.light {
+    color-scheme: light;
+    --bg: #f7f7fa;
+    --panel: #fff;
+    --hover: #e9e9ef;
+    --text: #17171d;
+    --muted: #6c6c78;
+    --line: #dddde5;
+  }
+  button, input { font: inherit; }
+  button { cursor: pointer; color: inherit; }
+  button:focus-visible, input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    height: 76px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 0 28px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 24px;
+    font-weight: 850;
+    letter-spacing: -1px;
+    white-space: nowrap;
+  }
+  .logo span {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 29px;
+    background: var(--accent);
+    color: white;
+    border-radius: 9px;
+    font-size: 16px;
+  }
+  .search {
+    display: flex;
+    max-width: 580px;
+    width: 100%;
+    margin: auto;
+  }
+  .search input {
+    width: 100%;
+    min-width: 0;
+    padding: 12px 20px;
+    border: 1px solid var(--line);
+    border-radius: 24px 0 0 24px;
+    background: var(--panel);
+    color: var(--text);
+  }
+  .search button {
+    padding: 0 22px;
+    border: 1px solid var(--line);
+    border-left: 0;
+    border-radius: 0 24px 24px 0;
+    background: var(--hover);
+  }
+  .round {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--hover);
+    font-size: 20px;
+  }
+  .avatar {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #7559de;
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .layout { display: flex; }
+  aside {
+    position: sticky;
+    top: 76px;
+    width: 220px;
+    flex-shrink: 0;
+    height: calc(100vh - 76px);
+    padding: 24px 14px;
+  }
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    width: 100%;
+    margin-bottom: 6px;
+    padding: 13px 16px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    text-align: left;
+  }
+  .nav:hover, .nav.active { background: var(--hover); }
+  .nav.active { font-weight: 700; }
+  .nav span { width: 23px; font-size: 20px; text-align: center; }
+  .aside-note {
+    padding: 22px 16px;
+    margin-top: 22px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.8;
+  }
+  main { width: 100%; min-width: 0; padding: 26px 32px 60px; }
+  .categories {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 24px;
+  }
+  .chip {
+    flex-shrink: 0;
+    border: 0;
+    border-radius: 9px;
+    padding: 9px 17px;
+    background: var(--hover);
+    font-weight: 600;
+  }
+  .chip.active { color: var(--bg); background: var(--text); }
+  .banner {
+    position: relative;
+    overflow: hidden;
+    padding: 32px;
+    margin-bottom: 30px;
+    border: 1px solid #ffffff12;
+    border-radius: 22px;
+    background: linear-gradient(115deg, #302049, #1e2547 65%, #233e49);
+    color: white;
+  }
+  .banner::after {
+    content: "▶";
+    position: absolute;
+    right: 8%;
+    top: -32px;
+    color: #ffffff0c;
+    font-size: 220px;
+    transform: rotate(-12deg);
+    pointer-events: none;
+  }
+  .eyebrow {
+    color: #d5b7ff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+  }
+  .banner h1 {
+    position: relative;
+    z-index: 1;
+    margin: 12px 0;
+    font-size: clamp(25px, 3vw, 38px);
+    letter-spacing: -1px;
+  }
+  .banner p { margin: 0; color: #cbc9df; }
+  .section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  h2 { margin: 0; font-size: 21px; }
+  #count { color: var(--muted); font-size: 13px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 30px 20px;
+  }
+  .card { min-width: 0; }
+  .cover {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    background: var(--panel);
+  }
+  .cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .25s;
+  }
+  .cover:hover img { transform: scale(1.05); }
+  .play {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: #0004;
+    color: white;
+    font-size: 42px;
+    opacity: 0;
+    transition: opacity .2s;
+  }
+  .cover:hover .play, .cover:focus-visible .play { opacity: 1; }
+  .details { display: flex; gap: 12px; padding-top: 13px; }
+  .title {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    font-weight: 650;
+    line-height: 1.45;
+  }
+  .meta { margin-top: 6px; color: var(--muted); font-size: 12px; }
+  .empty {
+    grid-column: 1 / -1;
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--muted);
+  }
+  dialog {
+    width: min(1000px, 94vw);
+    max-height: 94dvh;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--panel);
+    color: var(--text);
+  }
+  dialog::backdrop { background: #000c; }
+  .player-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 18px;
+  }
+  .player-top h2 { font-size: 16px; }
+  iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+  .original { padding: 12px 18px; font-size: 12px; }
+  .original a { color: var(--muted); }
+  @media (min-width: 1600px) {
+    .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (max-width: 1150px) {
+    aside { width: 185px; }
+    main { padding-inline: 22px; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 800px) {
+    aside { display: none; }
+    header { gap: 14px; padding-inline: 18px; }
+    header > .avatar { display: none; }
+  }
+  @media (max-width: 540px) {
+    header { height: auto; flex-wrap: wrap; padding: 14px; }
+    .logo { margin-right: auto; }
+    .search { order: 3; max-width: none; }
+    main { padding: 18px 14px 40px; }
+    .grid { grid-template-columns: 1fr; }
+    .banner { padding: 25px 22px; }
+    .banner p { font-size: 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span aria-hidden="true">▶</span> Поток</div>
+  <form class="search" role="search">
+    <input id="search" type="search" placeholder="Найти что-то интересное"
+      aria-label="Поиск видео">
+    <button aria-label="Найти" type="submit">⌕</button>
+  </form>
+  <button class="round" id="theme" aria-label="Переключить тему">◐</button>
+  <div class="avatar" aria-label="Демонстрационный профиль">ВЫ</div>
+</header>
+
+<div class="layout">
+  <aside>
+    <nav aria-label="Навигация">
+      <button class="nav active" data-view="home" aria-current="page">
+        <span aria-hidden="true">⌂</span> Главная
+      </button>
+      <button class="nav" data-view="history">
+        <span aria-hidden="true">◷</span> История
+      </button>
+    </nav>
+    <div class="aside-note">
+      Место для новых идей,<br>историй и открытий.<br><br>
+      Демонстрационная версия<br>Видео через YouTube
+    </div>
+  </aside>
+
+  <main>
+    <div class="categories" aria-label="Категории"></div>
+    <section class="banner">
+      <div class="eyebrow">ТВОЯ ЕЖЕДНЕВНАЯ ПОДБОРКА</div>
+      <h1>Открой что-то новое.</h1>
+      <p>Интересные истории и большие идеи — в одном потоке.</p>
+    </section>
+    <div class="section-heading">
+      <h2 id="heading">Для тебя</h2>
+      <span id="count" aria-live="polite"></span>
+    </div>
+    <section class="grid" aria-label="Список видео"></section>
+  </main>
+</div>
+
+<dialog aria-labelledby="player-title">
+  <div class="player-top">
+    <h2 id="player-title"></h2>
+    <button class="round" id="close" aria-label="Закрыть плеер">×</button>
+  </div>
+  <div id="player"></div>
+  <p class="original">
+    <a id="original" target="_blank" rel="noopener noreferrer">
+      Если видео недоступно, открыть на YouTube ↗
+    </a>
+  </p>
+</dialog>
+
+<script>
+const videos = [
+  {
+    id: "aqz-KE-bpKQ",
+    title: "Big Buck Bunny — большая история маленького мира",
+    channel: "Blender",
+    category: "Анимация",
+    label: "Короткометражный фильм",
+    color: "#b97532"
+  },
+  {
+    id: "G3e-cpL7ofc",
+    title: "Создай свой первый сайт: HTML и CSS с нуля",
+    channel: "SuperSimpleDev",
+    category: "Технологии",
+    label: "Обучение · На английском",
+    color: "#4075bb"
+  },
+  {
+    id: "eRsGyueVLvQ",
+    title: "Sintel — путешествие, которое меняет всё",
+    channel: "Blender",
+    category: "Анимация",
+    label: "Короткометражный фильм",
+    color: "#b97532"
+  },
+  {
+    id: "PkZNo7MFNFg",
+    title: "Первые шаги в JavaScript: полный курс",
+    channel: "freeCodeCamp.org",
+    category: "Технологии",
+    label: "Программирование · На английском",
+    color: "#6655af"
+  },
+  {
+    id: "jNQXAC9IVRw",
+    title: "Me at the zoo — самое первое видео YouTube",
+    channel: "jawed",
+    category: "Интересное",
+    label: "История интернета",
+    color: "#398371"
+  },
+  {
+    id: "_uQrJ0TkZlc",
+    title: "Изучаем Python: от основ к первым программам",
+    channel: "Programming with Mosh",
+    category: "Технологии",
+    label: "Обучение · На английском",
+    color: "#ad4e79"
+  }
+];
+
+const $ = selector => document.querySelector(selector);
+const categories = ["Все", "Технологии", "Анимация", "Интересное"];
+let category = "Все";
+let view = "home";
+let history = [];
+
+try {
+  const stored = JSON.parse(localStorage.getItem("potok-history") || "[]");
+  if (Array.isArray(stored)) {
+    history = [...new Set(stored.filter(id => videos.some(v => v.id === id)))];
+  }
+  document.body.classList.toggle(
+    "light", localStorage.getItem("potok-theme") === "light"
+  );
+} catch {}
+
+function renderCategories() {
+  $(".categories").innerHTML = categories.map(item => `
+    <button class="chip ${item === category ? "active" : ""}"
+      data-category="${item}" aria-pressed="${item === category}">
+      ${item}
+    </button>
+  `).join("");
+}
+
+function render() {
+  const query = $("#search").value.trim().toLowerCase();
+  const source = view === "history"
+    ? history.map(id => videos.find(v => v.id === id)).filter(Boolean)
+    : videos;
+
+  const filtered = source.filter(v =>
+    (category === "Все" || v.category === category) &&
+    `${v.title} ${v.channel} ${v.category}`.toLowerCase().includes(query)
+  );
+
+  $("#heading").textContent = query
+    ? "Результаты поиска"
+    : view === "history" ? "История просмотров" : "Для тебя";
+
+  $("#count").textContent = `Видео: ${filtered.length}`;
+
+  $(".grid").innerHTML = filtered.length ? filtered.map(v => `
+    <article class="card">
+      <button class="cover" data-video="${v.id}" aria-label="Смотреть: ${v.title}">
+        <img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg"
+          alt="${v.title}" loading="lazy">
+        <span class="play" aria-hidden="true">▶</span>
+      </button>
+      <div class="details">
+        <div class="avatar" style="background:${v.color}" aria-hidden="true">
+          ${v.channel.slice(0, 1)}
+        </div>
+        <div>
+          <button class="title" data-video="${v.id}">${v.title}</button>
+          <div class="meta">${v.channel}<br>${v.label}</div>
+        </div>
+      </div>
+    </article>
+  `).join("") : `
+    <div class="empty">
+      Здесь пока пусто. Открой видео или попробуй другой поисковый запрос.
+    </div>
+  `;
+}
+
+$(".categories").addEventListener("click", event => {
+  const button = event.target.closest("[data-category]");
+  if (!button) return;
+  category = button.dataset.category;
+  renderCategories();
+  render();
+  [...document.querySelectorAll("[data-category]")]
+    .find(item => item.dataset.category === category).focus();
+});
+
+$(".search").addEventListener("submit", event => {
+  event.preventDefault();
+  render();
+});
+$("#search").addEventListener("input", render);
+
+document.querySelectorAll("[data-view]").forEach(button => {
+  button.addEventListener("click", () => {
+    view = button.dataset.view;
+    document.querySelectorAll("[data-view]").forEach(item => {
+      item.classList.toggle("active", item === button);
+      item.removeAttribute("aria-current");
+    });
+    button.setAttribute("aria-current", "page");
+    render();
+  });
+});
+
+$(".grid").addEventListener("click", event => {
+  const button = event.target.closest("[data-video]");
+  if (!button) return;
+  const video = videos.find(v => v.id === button.dataset.video);
+  if (!video) return;
+
+  history = [video.id, ...history.filter(id => id !== video.id)];
+  try {
+    localStorage.setItem("potok-history", JSON.stringify(history));
+  } catch {}
+
+  $("#player-title").textContent = video.title;
+  $("#original").href = `https://www.youtube.com/watch?v=${video.id}`;
+
+  const frame = document.createElement("iframe");
+  frame.src = `https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1`;
+  frame.title = video.title;
+  frame.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
+  frame.allowFullscreen = true;
+  frame.referrerPolicy = "strict-origin-when-cross-origin";
+  $("#player").replaceChildren(frame);
+
+  $("dialog").showModal();
+  document.body.style.overflow = "hidden";
+});
+
+$("#close").addEventListener("click", () => $("dialog").close());
+$("dialog").addEventListener("close", () => {
+  $("#player").replaceChildren();
+  document.body.style.overflow = "";
+  if (view === "history") render();
+});
+
+$("#theme").addEventListener("click", () => {
+  const light = document.body.classList.toggle("light");
+  try {
+    localStorage.setItem("potok-theme", light ? "light" : "dark");
+  } catch {}
+});
+
+renderCategories();
+render();
+</script>
+</body>
+</html>
